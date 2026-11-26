@@ -1,11 +1,17 @@
 import 'dart:io';
 
+import 'package:bike_track/features/gym/data/category_repository.dart';
+import 'package:bike_track/features/gym/data/exercise_repository.dart';
 import 'package:bike_track/features/gym/data/gym_database_service.dart';
 import 'package:bike_track/features/gym/data/muscle_repository.dart';
 import 'package:bike_track/features/gym/data/workout_repository.dart';
 import 'package:bike_track/features/gym/models/muscle.dart';
+import 'package:bike_track/features/gym/models/workout_category.dart';
 import 'package:bike_track/features/gym/models/workout_session.dart';
 import 'package:bike_track/features/gym/presentation/screens/active_workout_screen.dart';
+import 'package:bike_track/features/gym/presentation/screens/category_detail_screen.dart';
+import 'package:bike_track/features/gym/presentation/screens/category_list_screen.dart';
+import 'package:bike_track/features/gym/presentation/screens/exercise_library_screen.dart';
 import 'package:bike_track/features/gym/presentation/screens/muscle_3d_screen.dart';
 import 'package:bike_track/features/gym/presentation/screens/muscle_detail_screen.dart';
 import 'package:bike_track/features/gym/services/gym_backup_service.dart';
@@ -39,6 +45,8 @@ class _GymDashboardScreenState extends State<GymDashboardScreen> {
   late final GymDatabaseService _dbService;
   late final MuscleRepository _muscleRepo;
   late final WorkoutRepository _workoutRepo;
+  late final ExerciseRepository _exerciseRepo;
+  late final CategoryRepository _categoryRepo;
   late final GymBackupService _backupService;
 
   AppThemeTokens get _theme =>
@@ -49,6 +57,8 @@ class _GymDashboardScreenState extends State<GymDashboardScreen> {
   WorkoutSession? _activeSession;
   List<WorkoutSession> _recentSessions = [];
   List<Muscle> _muscles = [];
+  List<WorkoutCategory> _categories = [];
+  int _exerciseCount = 0;
   String _selectedCategory = 'all';
 
   List<Muscle> get _filteredMuscles {
@@ -81,6 +91,8 @@ class _GymDashboardScreenState extends State<GymDashboardScreen> {
     _dbService = widget.dbService ?? GymDatabaseService.instance;
     _muscleRepo = MuscleRepository(dbService: _dbService);
     _workoutRepo = WorkoutRepository(dbService: _dbService);
+    _exerciseRepo = ExerciseRepository(dbService: _dbService);
+    _categoryRepo = CategoryRepository(dbService: _dbService);
     _backupService =
         widget.backupService ?? GymBackupService(dbService: _dbService);
     _refreshData();
@@ -94,12 +106,16 @@ class _GymDashboardScreenState extends State<GymDashboardScreen> {
       final active = await _workoutRepo.getActiveSession();
       final recent = await _workoutRepo.getRecentSessions(limit: 5);
       final muscles = await _muscleRepo.getAllMuscles();
+      final exercises = await _exerciseRepo.getAllExercises();
+      final categories = await _categoryRepo.getAllCategories();
 
       if (mounted) {
         setState(() {
           _activeSession = active;
           _recentSessions = recent;
           _muscles = muscles;
+          _exerciseCount = exercises.length;
+          _categories = categories;
           _isLoading = false;
         });
       }
@@ -267,6 +283,16 @@ class _GymDashboardScreenState extends State<GymDashboardScreen> {
                       // 3D Muscle Map Entry Hero Card
                       _build3DHeroCard(cardDark, accentCyan),
                       const SizedBox(height: 12),
+
+                      // Custom Library & Categories Entry Row
+                      _buildLibraryAndCategoriesRow(theme, isArabic),
+                      const SizedBox(height: 12),
+
+                      // Quick Categories Strip (if user has created categories)
+                      if (_categories.isNotEmpty) ...[
+                        _buildQuickCategoriesStrip(theme, isArabic),
+                        const SizedBox(height: 12),
+                      ],
 
                       // Start Free Workout Action
                       _buildStartWorkoutCard(accentLime),
@@ -509,6 +535,196 @@ class _GymDashboardScreenState extends State<GymDashboardScreen> {
             const Icon(Icons.chevron_right, color: Color(0xFF8E9BAE)),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLibraryAndCategoriesRow(AppThemeTokens theme, bool isArabic) {
+    return Row(
+      children: [
+        Expanded(
+          child: GestureDetector(
+            key: const Key('open_my_exercises_button'),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (_) => ExerciseLibraryScreen(
+                        dbService: _dbService,
+                        themeController: widget.themeController,
+                        localeController: widget.localeController,
+                      ),
+                    ),
+                  )
+                  .then((_) => _refreshData());
+            },
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: theme.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: theme.border),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.primary.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.list_alt_rounded,
+                      color: theme.primary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isArabic ? 'تماريني' : 'My Exercises',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: theme.textPrimary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Text(
+                          isArabic ? '$_exerciseCount تمرين' : '$_exerciseCount saved',
+                          style: TextStyle(
+                            color: theme.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: GestureDetector(
+            key: const Key('open_my_categories_button'),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (_) => CategoryListScreen(
+                        dbService: _dbService,
+                        themeController: widget.themeController,
+                        localeController: widget.localeController,
+                      ),
+                    ),
+                  )
+                  .then((_) => _refreshData());
+            },
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: theme.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: theme.border),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.tertiary.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.folder_special_rounded,
+                      color: theme.tertiary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isArabic ? 'التصنيفات' : 'My Categories',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: theme.textPrimary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Text(
+                          isArabic ? '${_categories.length} تصنيف' : '${_categories.length} groups',
+                          style: TextStyle(
+                            color: theme.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuickCategoriesStrip(AppThemeTokens theme, bool isArabic) {
+    return SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _categories.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final cat = _categories[index];
+          return ActionChip(
+            key: Key('dashboard_category_${cat.id}'),
+            backgroundColor: cat.color.withValues(alpha: 0.14),
+            side: BorderSide(color: cat.color.withValues(alpha: 0.5)),
+            avatar: CircleAvatar(
+              backgroundColor: cat.color,
+              radius: 5,
+            ),
+            label: Text(
+              cat.name,
+              style: TextStyle(
+                color: theme.textPrimary,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (_) => CategoryDetailScreen(
+                        category: cat,
+                        dbService: _dbService,
+                        themeController: widget.themeController,
+                        localeController: widget.localeController,
+                      ),
+                    ),
+                  )
+                  .then((_) => _refreshData());
+            },
+          );
+        },
       ),
     );
   }

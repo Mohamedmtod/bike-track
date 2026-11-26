@@ -25,6 +25,16 @@ void main() {
       dbService = GymDatabaseService(databaseFactory: databaseFactoryFfi);
       await dbService.initialize(inMemory: true);
       GymDatabaseService.defaultInstance = dbService;
+      final db = dbService.database;
+      for (final ex in [
+        {'id': 'bench_press', 'name': 'Bench Press', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell'},
+        {'id': 'incline_db_press', 'name': 'Incline DB Press', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'dumbbell'},
+        {'id': 'squat', 'name': 'Squat', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell'},
+        {'id': 'romanian_deadlift', 'name': 'RDL', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell'},
+        {'id': 'cable_woodchopper', 'name': 'Woodchopper', 'logging_type': 'weightAndReps', 'laterality': 'unilateral', 'equipment': 'cable'},
+      ]) {
+        await db.insert('EXERCISE', ex);
+      }
     });
 
     tearDown(() async {

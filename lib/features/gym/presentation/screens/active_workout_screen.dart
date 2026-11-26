@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:bike_track/features/gym/data/category_repository.dart';
 import 'package:bike_track/features/gym/data/exercise_repository.dart';
 import 'package:bike_track/features/gym/data/gym_database_service.dart';
 import 'package:bike_track/features/gym/data/workout_repository.dart';
 import 'package:bike_track/features/gym/models/exercise.dart';
 import 'package:bike_track/features/gym/models/set_log.dart';
+import 'package:bike_track/features/gym/models/workout_category.dart';
 import 'package:bike_track/features/gym/models/workout_session.dart';
+import 'package:bike_track/features/gym/presentation/screens/exercise_form_screen.dart';
 import 'package:bike_track/features/gym/services/audio_session_coordinator.dart';
 import 'package:bike_track/features/gym/services/gym_live_activity_service.dart';
 import 'package:bike_track/features/gym/presentation/widgets/exercise_thumbnail_widget.dart';
@@ -52,6 +55,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   late final GymDatabaseService _dbService;
   late final WorkoutRepository _workoutRepo;
   late final ExerciseRepository _exerciseRepo;
+  late final CategoryRepository _categoryRepo;
 
   AppThemeTokens get _theme =>
       widget.themeController?.tokens ?? AppTheme.of(context);
@@ -79,6 +83,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     _dbService = widget.dbService ?? GymDatabaseService.instance;
     _workoutRepo = WorkoutRepository(dbService: _dbService);
     _exerciseRepo = ExerciseRepository(dbService: _dbService);
+    _categoryRepo = CategoryRepository(dbService: _dbService);
     AppAudioSessionCoordinator.instance.initialize();
     _loadSessionData();
   }
@@ -127,7 +132,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       final sessionExercises = await _workoutRepo.getSessionExercises(
         widget.sessionId,
       );
-      final allExercises = await _exerciseRepo.getAllExercises();
+      // Include archived exercises when loading historical/in-progress sessions
+      final allExercises = await _exerciseRepo.getAllExercises(
+        includeArchived: true,
+      );
       final exerciseMap = {for (final e in allExercises) e.id: e};
 
       // Query ghost performances for exercises
@@ -813,6 +821,12 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
 
   void _showExercisePicker() async {
     final allExercises = await _exerciseRepo.getAllExercises();
+    final categories = await _categoryRepo.getAllCategories();
+    final categoryExercises = <String, Set<String>>{};
+    for (final cat in categories) {
+      final exs = await _categoryRepo.getExercisesForCategory(cat.id);
+      categoryExercises[cat.id] = exs.map((e) => e.id).toSet();
+    }
     if (!mounted) return;
 
     showModalBottomSheet(
@@ -828,6 +842,23 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       builder: (ctx) {
         return _ExercisePickerSheet(
           exercises: allExercises,
+          categories: categories,
+          categoryExerciseIds: categoryExercises,
+          onCreateExercise: () async {
+            Navigator.of(ctx).pop();
+            final created = await Navigator.of(context).push<Exercise>(
+              MaterialPageRoute(
+                builder: (_) => ExerciseFormScreen(
+                  dbService: _dbService,
+                  themeController: widget.themeController,
+                  localeController: widget.localeController,
+                ),
+              ),
+            );
+            if (created != null) {
+              await _addExerciseToWorkout(created);
+            }
+          },
           onExerciseSelected: (ex) {
             Navigator.of(ctx).pop();
             _addExerciseToWorkout(ex);
@@ -1818,10 +1849,16 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
 
 class _ExercisePickerSheet extends StatefulWidget {
   final List<Exercise> exercises;
+  final List<WorkoutCategory> categories;
+  final Map<String, Set<String>> categoryExerciseIds;
+  final VoidCallback? onCreateExercise;
   final ValueChanged<Exercise> onExerciseSelected;
 
   const _ExercisePickerSheet({
     required this.exercises,
+    this.categories = const [],
+    this.categoryExerciseIds = const {},
+    this.onCreateExercise,
     required this.onExerciseSelected,
   });
 
@@ -1831,14 +1868,20 @@ class _ExercisePickerSheet extends StatefulWidget {
 
 class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
   String _searchQuery = '';
+  String? _selectedCategoryId;
 
   @override
   Widget build(BuildContext context) {
     final filtered = widget.exercises.where((e) {
+      if (_selectedCategoryId != null) {
+        final allowed = widget.categoryExerciseIds[_selectedCategoryId] ?? {};
+        if (!allowed.contains(e.id)) return false;
+      }
       if (_searchQuery.isEmpty) return true;
       final q = _searchQuery.toLowerCase();
       return e.name.toLowerCase().contains(q) ||
-          e.equipment.toLowerCase().contains(q);
+          e.equipment.toLowerCase().contains(q) ||
+          (e.notes?.toLowerCase().contains(q) ?? false);
     }).toList();
 
     return Padding(
@@ -1854,51 +1897,136 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
             ),
           ),
           const SizedBox(height: 16),
-          TextField(
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: 'Search exercise...',
-              hintStyle: const TextStyle(color: Color(0xFF8E9BAE)),
-              prefixIcon: const Icon(Icons.search, color: Color(0xFF8E9BAE)),
-              filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.05),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-            ),
-            onChanged: (val) => setState(() => _searchQuery = val),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: ListView.separated(
-              itemCount: filtered.length,
-              separatorBuilder: (context, index) =>
-                  const Divider(color: Colors.white10),
-              itemBuilder: (context, index) {
-                final ex = filtered[index];
-                return ListTile(
-                  key: Key('picker_item_${ex.id}'),
-                  leading: ExerciseThumbnailWidget(exercise: ex, size: 40),
-                  title: Text(
-                    ex.name,
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                  subtitle: Text(
-                    '${ex.equipment} • ${ex.laterality}',
-                    style: const TextStyle(
-                      color: Color(0xFF8E9BAE),
-                      fontSize: 12,
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    hintText: 'Search exercise...',
+                    hintStyle: const TextStyle(color: Color(0xFF8E9BAE)),
+                    prefixIcon: const Icon(Icons.search, color: Color(0xFF8E9BAE)),
+                    filled: true,
+                    fillColor: Colors.white.withValues(alpha: 0.05),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
                     ),
                   ),
-                  trailing: const Icon(
-                    Icons.add_circle_outline,
-                    color: Color(0xFFCCFF00),
+                  onChanged: (val) => setState(() => _searchQuery = val),
+                ),
+              ),
+              if (widget.onCreateExercise != null) ...[
+                const SizedBox(width: 8),
+                IconButton(
+                  key: const Key('picker_create_exercise_button'),
+                  tooltip: 'New Exercise',
+                  style: IconButton.styleFrom(
+                    backgroundColor: const Color(0xFFCCFF00).withValues(alpha: 0.15),
                   ),
-                  onTap: () => widget.onExerciseSelected(ex),
-                );
-              },
+                  icon: const Icon(Icons.add_rounded, color: Color(0xFFCCFF00)),
+                  onPressed: widget.onCreateExercise,
+                ),
+              ],
+            ],
+          ),
+          if (widget.categories.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 34,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: const Text('All', style: TextStyle(fontSize: 12)),
+                      selected: _selectedCategoryId == null,
+                      selectedColor: const Color(0xFFCCFF00),
+                      labelStyle: TextStyle(
+                        color: _selectedCategoryId == null ? Colors.black : const Color(0xFF8E9BAE),
+                        fontWeight: FontWeight.bold,
+                      ),
+                      onSelected: (_) => setState(() => _selectedCategoryId = null),
+                    ),
+                  ),
+                  ...widget.categories.map((cat) {
+                    final selected = _selectedCategoryId == cat.id;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(cat.name, style: const TextStyle(fontSize: 12)),
+                        selected: selected,
+                        selectedColor: cat.color,
+                        labelStyle: TextStyle(
+                          color: selected ? Colors.black : const Color(0xFF8E9BAE),
+                          fontWeight: FontWeight.bold,
+                        ),
+                        onSelected: (val) => setState(
+                          () => _selectedCategoryId = val ? cat.id : null,
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
             ),
+          ],
+          const SizedBox(height: 12),
+          Expanded(
+            child: filtered.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'No exercises available.\nCreate a custom exercise to log sets.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Color(0xFF8E9BAE), height: 1.5),
+                        ),
+                        if (widget.onCreateExercise != null) ...[
+                          const SizedBox(height: 12),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFCCFF00),
+                              foregroundColor: Colors.black,
+                            ),
+                            onPressed: widget.onCreateExercise,
+                            icon: const Icon(Icons.add_rounded),
+                            label: const Text('Create Exercise'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  )
+                : ListView.separated(
+                    itemCount: filtered.length,
+                    separatorBuilder: (context, index) =>
+                        const Divider(color: Colors.white10),
+                    itemBuilder: (context, index) {
+                      final ex = filtered[index];
+                      return ListTile(
+                        key: Key('picker_item_${ex.id}'),
+                        leading: ExerciseThumbnailWidget(exercise: ex, size: 40),
+                        title: Text(
+                          ex.name,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                        subtitle: Text(
+                          '${ex.equipment} • ${ex.laterality}',
+                          style: const TextStyle(
+                            color: Color(0xFF8E9BAE),
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: const Icon(
+                          Icons.add_circle_outline,
+                          color: Color(0xFFCCFF00),
+                        ),
+                        onTap: () => widget.onExerciseSelected(ex),
+                      );
+                    },
+                  ),
           ),
         ],
       ),

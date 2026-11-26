@@ -18,6 +18,46 @@ void main() {
       await dbService.initialize(inMemory: true);
       GymDatabaseService.defaultInstance = dbService;
       workoutRepo = WorkoutRepository(dbService: dbService);
+
+      final db = dbService.database;
+      await db.insert('EXERCISE', {
+        'id': 'bench_press',
+        'name': 'Barbell Bench Press (بنش برس بالبار)',
+        'logging_type': 'weightAndReps',
+        'laterality': 'bilateral',
+        'equipment': 'barbell',
+      });
+      await db.insert('EXERCISE', {
+        'id': 'incline_db_press',
+        'name': 'Incline Dumbbell Press (تجميع بالدمبل عالي)',
+        'logging_type': 'weightAndReps',
+        'laterality': 'bilateral',
+        'equipment': 'dumbbell',
+      });
+      await db.insert('EXERCISE', {
+        'id': 'plank',
+        'name': 'Standard Plank',
+        'logging_type': 'durationOnly',
+        'laterality': 'bilateral',
+        'equipment': 'bodyweight',
+      });
+      await db.insert('EXERCISE', {
+        'id': 'cable_woodchopper',
+        'name': 'Cable Woodchopper',
+        'logging_type': 'weightAndReps',
+        'laterality': 'unilateral',
+        'equipment': 'cable',
+      });
+      await db.insert('EXERCISE_MUSCLE', {
+        'exercise_id': 'bench_press',
+        'muscle_id': 'chest',
+        'role': 'PRIMARY',
+      });
+      await db.insert('EXERCISE_MUSCLE', {
+        'exercise_id': 'incline_db_press',
+        'muscle_id': 'chest',
+        'role': 'PRIMARY',
+      });
     });
 
     tearDown(() async {

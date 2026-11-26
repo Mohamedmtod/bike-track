@@ -6,6 +6,7 @@ import 'package:bike_track/features/gym/models/exercise.dart';
 import 'package:bike_track/features/gym/models/muscle.dart';
 import 'package:bike_track/features/gym/models/set_log.dart';
 import 'package:bike_track/features/gym/presentation/screens/exercise_analytics_screen.dart';
+import 'package:bike_track/features/gym/presentation/screens/exercise_form_screen.dart';
 import 'package:bike_track/features/gym/presentation/widgets/exercise_thumbnail_widget.dart';
 import 'package:bike_track/l10n/app_strings.dart';
 import 'package:bike_track/l10n/locale_controller.dart';
@@ -141,6 +142,28 @@ class _MuscleDetailScreenState extends State<MuscleDetailScreen> {
           style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.bold),
         ),
         iconTheme: IconThemeData(color: theme.textPrimary),
+        actions: [
+          IconButton(
+            key: const Key('add_muscle_exercise_button'),
+            icon: Icon(Icons.add_rounded, color: theme.primary),
+            tooltip: isArabic ? 'إضافة تمرين لهذه العضلة' : 'Add Exercise',
+            onPressed: () async {
+              final created = await Navigator.of(context).push<Exercise>(
+                MaterialPageRoute(
+                  builder: (_) => ExerciseFormScreen(
+                    initialMuscleId: widget.muscleId,
+                    dbService: _dbService,
+                    themeController: widget.themeController,
+                    localeController: widget.localeController,
+                  ),
+                ),
+              );
+              if (created != null) {
+                await _loadData();
+              }
+            },
+          ),
+        ],
       ),
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: theme.primary))
@@ -697,11 +720,13 @@ class _MuscleDetailScreenState extends State<MuscleDetailScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            (exercise.instructions != null && exercise.instructions!.isNotEmpty)
-                                ? exercise.instructions!
-                                : (isArabic
-                                    ? 'حافظ على استقامة العمود الفقري والتحكم الكامل في وتيرة النزول ومدى الحركة.'
-                                    : 'Maintain strict posture, controlled eccentric tempo, and full range of motion.'),
+                            (exercise.notes != null && exercise.notes!.isNotEmpty)
+                                ? exercise.notes!
+                                : (exercise.instructions != null && exercise.instructions!.isNotEmpty)
+                                    ? exercise.instructions!
+                                    : (isArabic
+                                        ? 'حافظ على استقامة العمود الفقري والتحكم الكامل في وتيرة النزول ومدى الحركة.'
+                                        : 'Maintain strict posture, controlled eccentric tempo, and full range of motion.'),
                             style: TextStyle(
                               color: theme.textPrimary.withValues(alpha: 0.8),
                               fontSize: 13,

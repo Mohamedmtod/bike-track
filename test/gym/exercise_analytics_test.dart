@@ -21,6 +21,13 @@ void main() {
       GymDatabaseService.defaultInstance = dbService;
       analyticsRepo = GymAnalyticsRepository(dbService: dbService);
       workoutRepo = WorkoutRepository(dbService: dbService);
+      await dbService.database.insert('EXERCISE', {
+        'id': 'bench_press',
+        'name': 'Barbell Bench Press',
+        'logging_type': 'weightAndReps',
+        'laterality': 'bilateral',
+        'equipment': 'barbell',
+      });
     });
 
     tearDown(() async {

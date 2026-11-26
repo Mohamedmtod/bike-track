@@ -19,7 +19,7 @@ void main() {
       await dbService.close();
     });
 
-    test('All 7 tables and indexes exist in database', () async {
+    test('All 9 tables and indexes exist in database', () async {
       final tables = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';",
       );
@@ -33,6 +33,8 @@ void main() {
         'WORKOUT_SESSION',
         'SESSION_EXERCISE',
         'SET_LOG',
+        'WORKOUT_CATEGORY',
+        'CATEGORY_EXERCISE',
       ]));
     });
 

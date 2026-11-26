@@ -18,6 +18,18 @@ void main() {
       dbService = GymDatabaseService(databaseFactory: databaseFactoryFfi);
       await dbService.initialize(inMemory: true);
       GymDatabaseService.defaultInstance = dbService;
+      await dbService.database.insert('EXERCISE', {
+        'id': 'bench_press',
+        'name': 'Barbell Bench Press',
+        'logging_type': 'weightAndReps',
+        'laterality': 'bilateral',
+        'equipment': 'barbell',
+      });
+      await dbService.database.insert('EXERCISE_MUSCLE', {
+        'exercise_id': 'bench_press',
+        'muscle_id': 'chest',
+        'role': 'PRIMARY',
+      });
     });
 
     tearDown(() async {
@@ -52,6 +64,8 @@ void main() {
 
       expect(find.text('ProBike Gym'), findsOneWidget);
       expect(find.byKey(const Key('open_3d_muscle_map_button')), findsOneWidget);
+      expect(find.byKey(const Key('open_my_exercises_button')), findsOneWidget);
+      expect(find.byKey(const Key('open_my_categories_button')), findsOneWidget);
       expect(find.byKey(const Key('start_free_workout_button')), findsOneWidget);
       expect(find.text('MUSCLE GROUPS (المجموعات العضلية)'), findsOneWidget);
 
@@ -71,6 +85,8 @@ void main() {
       // Tap on chest muscle chip
       final chestChip = find.byKey(const Key('muscle_chip_chest'));
       expect(chestChip, findsOneWidget);
+      await tester.ensureVisible(chestChip);
+      await tester.pump();
       await tester.tap(chestChip);
       await pumpUntilFound(tester, find.byType(MuscleDetailScreen));
       await pumpUntilFound(tester, find.text('TARGETED EXERCISES'));

@@ -13,7 +13,7 @@ class GymDatabaseService {
   static set defaultInstance(GymDatabaseService? service) => _defaultInstance = service;
 
   static const String databaseName = 'probike_gym.db';
-  static const int databaseVersion = 1;
+  static const int databaseVersion = 2;
 
   final DatabaseFactory? _factory;
   Database? _database;
@@ -61,10 +61,58 @@ class GymDatabaseService {
           await _createTables(db);
           await GymSeedData.populate(db);
         },
+        onUpgrade: (db, oldVersion, newVersion) async {
+          await _upgradeDatabase(db, oldVersion, newVersion);
+        },
       ),
     );
 
     return _database!;
+  }
+
+  Future<void> _upgradeDatabase(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // Add notes and is_archived columns to EXERCISE table
+      await db.execute('ALTER TABLE EXERCISE ADD COLUMN notes TEXT;');
+      await db.execute(
+        'ALTER TABLE EXERCISE ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0;',
+      );
+
+      // Create WORKOUT_CATEGORY table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS WORKOUT_CATEGORY (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          color_value INTEGER NOT NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL
+        );
+      ''');
+
+      // Create CATEGORY_EXERCISE join table
+      // Deleting a CATEGORY cascades here but NEVER touches EXERCISE rows
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS CATEGORY_EXERCISE (
+          category_id TEXT NOT NULL,
+          exercise_id TEXT NOT NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY (category_id, exercise_id),
+          FOREIGN KEY (category_id) REFERENCES WORKOUT_CATEGORY (id) ON DELETE CASCADE,
+          FOREIGN KEY (exercise_id) REFERENCES EXERCISE (id) ON DELETE CASCADE
+        );
+      ''');
+
+      // Indices for new tables
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_category_exercise ON CATEGORY_EXERCISE (category_id, sort_order);',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_category_sort ON WORKOUT_CATEGORY (sort_order);',
+      );
+
+      // Handle predefined exercises: archive if has history, delete if unused
+      await GymSeedData.archiveOrDeletePredefinedExercises(db);
+    }
   }
 
   Future<void> seedInitialData() async {
@@ -104,7 +152,9 @@ class GymDatabaseService {
         laterality TEXT NOT NULL,
         equipment TEXT NOT NULL,
         instructions TEXT,
-        asset_key TEXT
+        asset_key TEXT,
+        notes TEXT,
+        is_archived INTEGER NOT NULL DEFAULT 0
       );
     ''');
 
@@ -167,6 +217,29 @@ class GymDatabaseService {
       );
     ''');
 
+    // 8. WORKOUT_CATEGORY Table
+    batch.execute('''
+      CREATE TABLE WORKOUT_CATEGORY (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        color_value INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+    ''');
+
+    // 9. CATEGORY_EXERCISE Join Table
+    batch.execute('''
+      CREATE TABLE CATEGORY_EXERCISE (
+        category_id TEXT NOT NULL,
+        exercise_id TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (category_id, exercise_id),
+        FOREIGN KEY (category_id) REFERENCES WORKOUT_CATEGORY (id) ON DELETE CASCADE,
+        FOREIGN KEY (exercise_id) REFERENCES EXERCISE (id) ON DELETE CASCADE
+      );
+    ''');
+
     // Indices for ultra-fast query and ghost pre-fill lookups
     batch.execute('CREATE INDEX idx_muscle_group ON MUSCLE (muscle_group);');
     batch.execute('CREATE INDEX idx_mesh_binding_muscle ON MUSCLE_MESH_BINDING (muscle_id);');
@@ -174,6 +247,9 @@ class GymDatabaseService {
     batch.execute('CREATE INDEX idx_session_status ON WORKOUT_SESSION (status);');
     batch.execute('CREATE INDEX idx_session_exercise_session ON SESSION_EXERCISE (session_id, sort_order);');
     batch.execute('CREATE INDEX idx_set_log_session_ex ON SET_LOG (session_exercise_id, set_number);');
+    batch.execute('CREATE INDEX idx_category_exercise ON CATEGORY_EXERCISE (category_id, sort_order);');
+    batch.execute('CREATE INDEX idx_category_sort ON WORKOUT_CATEGORY (sort_order);');
+    batch.execute('CREATE INDEX idx_exercise_archived ON EXERCISE (is_archived);');
 
     await batch.commit(noResult: true);
   }
@@ -185,4 +261,3 @@ class GymDatabaseService {
     }
   }
 }
-

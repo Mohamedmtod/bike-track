@@ -79,6 +79,18 @@ void main() {
     setUp(() async {
       dbService = GymDatabaseService(databaseFactory: databaseFactoryFfi);
       await dbService.initialize(inMemory: true);
+      await dbService.database.insert('EXERCISE', {
+        'id': 'bench_press',
+        'name': 'Barbell Bench Press',
+        'logging_type': 'weightAndReps',
+        'laterality': 'bilateral',
+        'equipment': 'barbell',
+      });
+      await dbService.database.insert('EXERCISE_MUSCLE', {
+        'exercise_id': 'bench_press',
+        'muscle_id': 'chest',
+        'role': 'PRIMARY',
+      });
     });
 
     tearDown(() async {

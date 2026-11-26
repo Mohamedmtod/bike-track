@@ -155,127 +155,71 @@ class GymSeedData {
     {'id': 'achilles-tendon-right', 'muscle_id': 'calves', 'mesh_id': 'region-achilles-tendon-right-1c81981a', 'side': 'right'},
   ];
 
-  static const List<Map<String, dynamic>> exercises = [
-    {'id': 'bench_press', 'name': 'Barbell Bench Press (بنش برس بالبار)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell', 'instructions': 'Standard flat bench barbell press.', 'asset_key': 'exercises/bench_press.png'},
-    {'id': 'incline_db_press', 'name': 'Incline Dumbbell Press (تجميع بالدمبل عالي)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'dumbbell', 'instructions': 'Incline bench press targeting upper chest.', 'asset_key': 'exercises/incline_db_press.png'},
-    {'id': 'cable_chest_fly', 'name': 'Cable Chest Fly (فراشة بالكابل)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'cable', 'instructions': 'Cable crossover/fly for chest isolation.', 'asset_key': 'exercises/cable_chest_fly.png'},
-    {'id': 'pushup', 'name': 'Push-up (ضغط بالوزن)', 'logging_type': 'bodyweightReps', 'laterality': 'bilateral', 'equipment': 'bodyweight', 'instructions': 'Standard bodyweight push-up.', 'asset_key': 'exercises/pushup.png'},
-    {'id': 'dips', 'name': 'Chest Dips (متوازي)', 'logging_type': 'bodyweightReps', 'laterality': 'bilateral', 'equipment': 'bodyweight', 'instructions': 'Parallel bar dips with forward lean.', 'asset_key': 'exercises/dips.png'},
-    {'id': 'lat_pulldown', 'name': 'Lat Pulldown (سحب عالي واسع)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'cable', 'instructions': 'Wide grip lat pulldown to chest.', 'asset_key': 'exercises/lat_pulldown.png'},
-    {'id': 'seated_cable_row', 'name': 'Seated Cable Row (سحب أرضي)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'cable', 'instructions': 'Neutral grip seated cable row.', 'asset_key': 'exercises/seated_cable_row.png'},
-    {'id': 'bent_over_row', 'name': 'Barbell Bent-Over Row (تجديف بالبار)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell', 'instructions': 'Overhand or underhand bent-over barbell row.', 'asset_key': 'exercises/bent_over_row.png'},
-    {'id': 'pullup', 'name': 'Pull-up (عقلة)', 'logging_type': 'bodyweightReps', 'laterality': 'bilateral', 'equipment': 'bodyweight', 'instructions': 'Bodyweight overhand wide-grip pull-up.', 'asset_key': 'exercises/pullup.png'},
-    {'id': 'db_shrug', 'name': 'Dumbbell Shrug (ترابيس بالدمبل)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'dumbbell', 'instructions': 'Standing dumbbell shoulder shrug.', 'asset_key': 'exercises/db_shrug.png'},
-    {'id': 'overhead_press', 'name': 'Overhead Dumbbell Press (كتف دمبل جالس)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'dumbbell', 'instructions': 'Seated overhead press for shoulder development.', 'asset_key': 'exercises/overhead_press.png'},
-    {'id': 'lateral_raise', 'name': 'Dumbbell Lateral Raise (رفرفة جانبي بالدمبل)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'dumbbell', 'instructions': 'Standing or seated lateral raises.', 'asset_key': 'exercises/lateral_raise.png'},
-    {'id': 'face_pull', 'name': 'Face Pull (فيس بول بالحبل)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'cable', 'instructions': 'Rope face pull for posterior deltoid and rotator cuff.', 'asset_key': 'exercises/face_pull.png'},
-    {'id': 'reverse_pec_deck', 'name': 'Reverse Pec Deck (خلفيات فراشة جهاز)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'machine', 'instructions': 'Machine reverse fly for rear shoulders.', 'asset_key': 'exercises/reverse_pec_deck.png'},
-    {'id': 'barbell_curl', 'name': 'Barbell Bicep Curl (باي بالبار المستقيم)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell', 'instructions': 'Standing straight-bar bicep curl.', 'asset_key': 'exercises/barbell_curl.png'},
-    {'id': 'incline_db_curl', 'name': 'Incline Dumbbell Curl (باي دمبل بنش مائل)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'dumbbell', 'instructions': 'Incline curl maximizing bicep long head stretch.', 'asset_key': 'exercises/incline_db_curl.png'},
-    {'id': 'hammer_curl', 'name': 'Hammer Curl (شاكوش بالدمبل)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'dumbbell', 'instructions': 'Neutral grip curl targeting brachialis and forearms.', 'asset_key': 'exercises/hammer_curl.png'},
-    {'id': 'tricep_pushdown', 'name': 'Triceps Rope Pushdown (تراي كابل بالحبل)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'cable', 'instructions': 'Cable pushdown with rope attachment.', 'asset_key': 'exercises/tricep_pushdown.png'},
-    {'id': 'skull_crushers', 'name': 'Skull Crushers (تراي بالبار الفرنسي)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell', 'instructions': 'Lying triceps EZ-bar extension.', 'asset_key': 'exercises/skull_crushers.png'},
-    {'id': 'overhead_tricep_ext', 'name': 'Overhead DB Tricep Extension (تراي دمبل فرنساوي فردي)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'dumbbell', 'instructions': 'Two-handed or one-handed overhead extension.', 'asset_key': 'exercises/overhead_tricep_ext.png'},
-    {'id': 'wrist_curl', 'name': 'Barbell Wrist Curl (رست ساعد بالبار)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell', 'instructions': 'Forearm wrist flexor curls.', 'asset_key': 'exercises/wrist_curl.png'},
-    {'id': 'squat', 'name': 'Barbell Back Squat (سكوات بالبار)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell', 'instructions': 'Full depth back squat.', 'asset_key': 'exercises/squat.png'},
-    {'id': 'leg_press', 'name': 'Leg Press (جهاز مكبس أرجل)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'machine', 'instructions': '45-degree angled machine leg press.', 'asset_key': 'exercises/leg_press.png'},
-    {'id': 'leg_extension', 'name': 'Leg Extension (جهاز مد أمامي)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'machine', 'instructions': 'Seated quad isolation machine.', 'asset_key': 'exercises/leg_extension.png'},
-    {'id': 'romanian_deadlift', 'name': 'Romanian Deadlift (ديدليفت روماني بالبار)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell', 'instructions': 'Hip-hinge targeting hamstrings and glutes.', 'asset_key': 'exercises/romanian_deadlift.png'},
-    {'id': 'lying_leg_curl', 'name': 'Lying Leg Curl (جهاز فخذ خلفي نائم)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'machine', 'instructions': 'Prone machine hamstring curl.', 'asset_key': 'exercises/lying_leg_curl.png'},
-    {'id': 'standing_calf_raise', 'name': 'Standing Calf Raise (جهاز سمانة واقف)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'machine', 'instructions': 'Standing calf raise for gastrocnemius.', 'asset_key': 'exercises/standing_calf_raise.png'},
-    {'id': 'hip_thrust', 'name': 'Barbell Hip Thrust (هيب ثرست بالبار)', 'logging_type': 'weightAndReps', 'laterality': 'bilateral', 'equipment': 'barbell', 'instructions': 'Bench hip thrust for glute hypertrophy.', 'asset_key': 'exercises/hip_thrust.png'},
-    {'id': 'plank', 'name': 'Standard Plank (بلانك ثبات)', 'logging_type': 'durationOnly', 'laterality': 'bilateral', 'equipment': 'bodyweight', 'instructions': 'Isometric core hold on forearms.', 'asset_key': 'exercises/plank.png'},
-    {'id': 'hanging_leg_raise', 'name': 'Hanging Leg Raise (رفع أرجل عقلة)', 'logging_type': 'bodyweightReps', 'laterality': 'bilateral', 'equipment': 'bodyweight', 'instructions': 'Hanging straight or bent leg raises for lower abs.', 'asset_key': 'exercises/hanging_leg_raise.png'},
-    {'id': 'cable_woodchopper', 'name': 'Cable Woodchopper (طحن كابل للخواصر)', 'logging_type': 'weightAndReps', 'laterality': 'unilateral', 'equipment': 'cable', 'instructions': 'Rotational cable twist for oblique strength.', 'asset_key': 'exercises/cable_woodchopper.png'},
-    {'id': 'ab_wheel', 'name': 'Ab Wheel Rollout (عجلة البطن)', 'logging_type': 'bodyweightReps', 'laterality': 'bilateral', 'equipment': 'bodyweight', 'instructions': 'Kneeling rollout extending abdominal wall.', 'asset_key': 'exercises/ab_wheel.png'},
+  /// IDs of the original 32 predefined exercises (used for migration).
+  static const List<String> predefinedExerciseIds = [
+    'bench_press', 'incline_db_press', 'cable_chest_fly', 'pushup', 'dips',
+    'lat_pulldown', 'seated_cable_row', 'bent_over_row', 'pullup', 'db_shrug',
+    'overhead_press', 'lateral_raise', 'face_pull', 'reverse_pec_deck',
+    'barbell_curl', 'incline_db_curl', 'hammer_curl', 'tricep_pushdown',
+    'skull_crushers', 'overhead_tricep_ext', 'wrist_curl', 'squat',
+    'leg_press', 'leg_extension', 'romanian_deadlift', 'lying_leg_curl',
+    'standing_calf_raise', 'hip_thrust', 'plank', 'hanging_leg_raise',
+    'cable_woodchopper', 'ab_wheel',
   ];
 
-  static const List<Map<String, String>> exerciseTargets = [
-    {'exercise_id': 'bench_press', 'muscle_id': 'chest', 'role': 'PRIMARY'},
-    {'exercise_id': 'bench_press', 'muscle_id': 'triceps', 'role': 'SECONDARY'},
-    {'exercise_id': 'bench_press', 'muscle_id': 'front-shoulders', 'role': 'SECONDARY'},
-    {'exercise_id': 'incline_db_press', 'muscle_id': 'chest', 'role': 'PRIMARY'},
-    {'exercise_id': 'incline_db_press', 'muscle_id': 'front-shoulders', 'role': 'SECONDARY'},
-    {'exercise_id': 'incline_db_press', 'muscle_id': 'triceps', 'role': 'SECONDARY'},
-    {'exercise_id': 'cable_chest_fly', 'muscle_id': 'chest', 'role': 'PRIMARY'},
-    {'exercise_id': 'pushup', 'muscle_id': 'chest', 'role': 'PRIMARY'},
-    {'exercise_id': 'pushup', 'muscle_id': 'triceps', 'role': 'SECONDARY'},
-    {'exercise_id': 'pushup', 'muscle_id': 'abdominals', 'role': 'SECONDARY'},
-    {'exercise_id': 'dips', 'muscle_id': 'chest', 'role': 'PRIMARY'},
-    {'exercise_id': 'dips', 'muscle_id': 'triceps', 'role': 'SECONDARY'},
-    {'exercise_id': 'dips', 'muscle_id': 'front-shoulders', 'role': 'SECONDARY'},
-    {'exercise_id': 'lat_pulldown', 'muscle_id': 'lats', 'role': 'PRIMARY'},
-    {'exercise_id': 'lat_pulldown', 'muscle_id': 'biceps', 'role': 'SECONDARY'},
-    {'exercise_id': 'lat_pulldown', 'muscle_id': 'traps-middle', 'role': 'SECONDARY'},
-    {'exercise_id': 'seated_cable_row', 'muscle_id': 'lats', 'role': 'PRIMARY'},
-    {'exercise_id': 'seated_cable_row', 'muscle_id': 'traps-middle', 'role': 'SECONDARY'},
-    {'exercise_id': 'seated_cable_row', 'muscle_id': 'biceps', 'role': 'SECONDARY'},
-    {'exercise_id': 'bent_over_row', 'muscle_id': 'lats', 'role': 'PRIMARY'},
-    {'exercise_id': 'bent_over_row', 'muscle_id': 'lowerback', 'role': 'SECONDARY'},
-    {'exercise_id': 'bent_over_row', 'muscle_id': 'biceps', 'role': 'SECONDARY'},
-    {'exercise_id': 'pullup', 'muscle_id': 'lats', 'role': 'PRIMARY'},
-    {'exercise_id': 'pullup', 'muscle_id': 'biceps', 'role': 'SECONDARY'},
-    {'exercise_id': 'db_shrug', 'muscle_id': 'traps', 'role': 'PRIMARY'},
-    {'exercise_id': 'overhead_press', 'muscle_id': 'front-shoulders', 'role': 'PRIMARY'},
-    {'exercise_id': 'overhead_press', 'muscle_id': 'triceps', 'role': 'SECONDARY'},
-    {'exercise_id': 'lateral_raise', 'muscle_id': 'front-shoulders', 'role': 'PRIMARY'},
-    {'exercise_id': 'face_pull', 'muscle_id': 'rear-shoulders', 'role': 'PRIMARY'},
-    {'exercise_id': 'face_pull', 'muscle_id': 'traps-middle', 'role': 'SECONDARY'},
-    {'exercise_id': 'reverse_pec_deck', 'muscle_id': 'rear-shoulders', 'role': 'PRIMARY'},
-    {'exercise_id': 'barbell_curl', 'muscle_id': 'biceps', 'role': 'PRIMARY'},
-    {'exercise_id': 'incline_db_curl', 'muscle_id': 'biceps', 'role': 'PRIMARY'},
-    {'exercise_id': 'hammer_curl', 'muscle_id': 'biceps', 'role': 'PRIMARY'},
-    {'exercise_id': 'hammer_curl', 'muscle_id': 'forearms', 'role': 'SECONDARY'},
-    {'exercise_id': 'tricep_pushdown', 'muscle_id': 'triceps', 'role': 'PRIMARY'},
-    {'exercise_id': 'skull_crushers', 'muscle_id': 'triceps', 'role': 'PRIMARY'},
-    {'exercise_id': 'overhead_tricep_ext', 'muscle_id': 'triceps', 'role': 'PRIMARY'},
-    {'exercise_id': 'wrist_curl', 'muscle_id': 'forearms', 'role': 'PRIMARY'},
-    {'exercise_id': 'squat', 'muscle_id': 'quads', 'role': 'PRIMARY'},
-    {'exercise_id': 'squat', 'muscle_id': 'glutes', 'role': 'SECONDARY'},
-    {'exercise_id': 'squat', 'muscle_id': 'lowerback', 'role': 'SECONDARY'},
-    {'exercise_id': 'leg_press', 'muscle_id': 'quads', 'role': 'PRIMARY'},
-    {'exercise_id': 'leg_press', 'muscle_id': 'glutes', 'role': 'SECONDARY'},
-    {'exercise_id': 'leg_extension', 'muscle_id': 'quads', 'role': 'PRIMARY'},
-    {'exercise_id': 'romanian_deadlift', 'muscle_id': 'hamstrings', 'role': 'PRIMARY'},
-    {'exercise_id': 'romanian_deadlift', 'muscle_id': 'glutes', 'role': 'SECONDARY'},
-    {'exercise_id': 'romanian_deadlift', 'muscle_id': 'lowerback', 'role': 'SECONDARY'},
-    {'exercise_id': 'lying_leg_curl', 'muscle_id': 'hamstrings', 'role': 'PRIMARY'},
-    {'exercise_id': 'standing_calf_raise', 'muscle_id': 'calves', 'role': 'PRIMARY'},
-    {'exercise_id': 'hip_thrust', 'muscle_id': 'glutes', 'role': 'PRIMARY'},
-    {'exercise_id': 'hip_thrust', 'muscle_id': 'hamstrings', 'role': 'SECONDARY'},
-    {'exercise_id': 'plank', 'muscle_id': 'abdominals', 'role': 'PRIMARY'},
-    {'exercise_id': 'plank', 'muscle_id': 'obliques', 'role': 'SECONDARY'},
-    {'exercise_id': 'hanging_leg_raise', 'muscle_id': 'abdominals', 'role': 'PRIMARY'},
-    {'exercise_id': 'cable_woodchopper', 'muscle_id': 'obliques', 'role': 'PRIMARY'},
-    {'exercise_id': 'ab_wheel', 'muscle_id': 'abdominals', 'role': 'PRIMARY'},
-  ];
-
-  /// Seeds initial muscles, bindings, and exercises if tables are empty.
-  static Future<void> populate(Database db) async {
+  /// Seeds initial 18 muscle groups and 126 3D mesh bindings if tables are empty.
+  /// Predefined exercises are intentionally omitted so users build their own library.
+  static Future<void> populate(DatabaseExecutor db) async {
     final muscleCountResult = await db.rawQuery('SELECT COUNT(*) as count FROM MUSCLE');
     final muscleCount = Sqflite.firstIntValue(muscleCountResult) ?? 0;
     if (muscleCount > 0) return; // Already seeded
 
-    await db.transaction((txn) async {
-      final batch = txn.batch();
+    final batch = db.batch();
 
-      for (final m in muscles) {
-        batch.insert('MUSCLE', m, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
+    for (final m in muscles) {
+      batch.insert('MUSCLE', m, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
 
-      for (final b in meshBindings) {
-        batch.insert('MUSCLE_MESH_BINDING', b, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
+    for (final b in meshBindings) {
+      batch.insert('MUSCLE_MESH_BINDING', b, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
 
-      for (final e in exercises) {
-        batch.insert('EXERCISE', e, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
+    await batch.commit(noResult: true);
+  }
 
-      for (final t in exerciseTargets) {
-        batch.insert('EXERCISE_MUSCLE', t, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
+  /// Safely cleans up predefined seed exercises during v1 -> v2 migration:
+  /// - Archives predefined exercises that have workout history (preserving records).
+  /// - Deletes predefined exercises with no historical references.
+  /// - Never touches manually created user exercises.
+  static Future<void> archiveOrDeletePredefinedExercises(DatabaseExecutor db) async {
+    if (predefinedExerciseIds.isEmpty) return;
+    final placeholders = List.filled(predefinedExerciseIds.length, '?').join(',');
 
-      await batch.commit(noResult: true);
-    });
+    // 1. Archive predefined exercises referenced in any session history
+    await db.rawUpdate('''
+      UPDATE EXERCISE
+      SET is_archived = 1
+      WHERE id IN ($placeholders)
+        AND (
+          id IN (SELECT DISTINCT exercise_id FROM SESSION_EXERCISE)
+          OR id IN (
+            SELECT DISTINCT performed_exercise_id
+            FROM SESSION_EXERCISE
+            WHERE performed_exercise_id IS NOT NULL
+          )
+        )
+    ''', predefinedExerciseIds);
+
+    // 2. Delete predefined exercises without any workout history
+    await db.rawDelete('''
+      DELETE FROM EXERCISE
+      WHERE id IN ($placeholders)
+        AND id NOT IN (SELECT DISTINCT exercise_id FROM SESSION_EXERCISE)
+        AND id NOT IN (
+          SELECT DISTINCT performed_exercise_id
+          FROM SESSION_EXERCISE
+          WHERE performed_exercise_id IS NOT NULL
+        )
+    ''', predefinedExerciseIds);
   }
 }

@@ -34,18 +34,22 @@ class Exercise {
   final String name;
   final ExerciseLoggingType loggingType;
   final String laterality; // 'bilateral', 'unilateral'
-  final String equipment; // 'barbell', 'dumbbell', 'cable', 'machine', 'bodyweight'
+  final String equipment; // 'barbell', 'dumbbell', 'cable', 'machine', 'bodyweight', 'other'
   final String? instructions;
   final String? assetKey;
+  final String? notes;
+  final bool isArchived;
 
   const Exercise({
     required this.id,
     required this.name,
-    required this.loggingType,
-    required this.laterality,
-    required this.equipment,
+    this.loggingType = ExerciseLoggingType.weightAndReps,
+    this.laterality = 'bilateral',
+    this.equipment = 'other',
     this.instructions,
     this.assetKey,
+    this.notes,
+    this.isArchived = false,
   });
 
   factory Exercise.fromMap(Map<String, dynamic> map) {
@@ -57,6 +61,8 @@ class Exercise {
       equipment: map['equipment'] as String,
       instructions: map['instructions'] as String?,
       assetKey: map['asset_key'] as String?,
+      notes: map['notes'] as String?,
+      isArchived: (map['is_archived'] as int?) == 1,
     );
   }
 
@@ -69,7 +75,33 @@ class Exercise {
       'equipment': equipment,
       'instructions': instructions,
       'asset_key': assetKey,
+      'notes': notes,
+      'is_archived': isArchived ? 1 : 0,
     };
+  }
+
+  Exercise copyWith({
+    String? id,
+    String? name,
+    ExerciseLoggingType? loggingType,
+    String? laterality,
+    String? equipment,
+    String? instructions,
+    String? assetKey,
+    String? notes,
+    bool? isArchived,
+  }) {
+    return Exercise(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      loggingType: loggingType ?? this.loggingType,
+      laterality: laterality ?? this.laterality,
+      equipment: equipment ?? this.equipment,
+      instructions: instructions ?? this.instructions,
+      assetKey: assetKey ?? this.assetKey,
+      notes: notes ?? this.notes,
+      isArchived: isArchived ?? this.isArchived,
+    );
   }
 }
 
@@ -101,4 +133,3 @@ class ExerciseMuscleTarget {
     };
   }
 }
-
