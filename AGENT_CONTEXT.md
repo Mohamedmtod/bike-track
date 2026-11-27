@@ -502,3 +502,14 @@ The architectural specification for the Gym personal module is located at [`new-
 3. **Database Concurrency:** Enforce SQLite WAL mode (`PRAGMA journal_mode=WAL;`) with a single serialized write queue to prevent database write locks between background cycling GPS telemetry and foreground gym set logging.
 4. **Audio Session Harmony:** Use `AppAudioSessionCoordinator` with `mixWithOthers: true` for all exercise visual/video previews to prevent interrupting background Spotify/Apple Music audio.
 5. **Quality Gate:** Agents must follow the 6-step loop: Read Context -> Plan & Define Tests -> Implement -> Test & Verify -> Document & Commit -> Next Task. Never mark a task `DONE` in `docs/gym/TASKS.md` without running its designated test in `docs/gym/TEST_PLAN.md`.
+
+---
+
+## GitHub Release IPA Rotation Rules (`ProBike_iOS.ipa`)
+
+When releasing a new iOS build (`Downloads/ProBike_iOS.ipa`) to GitHub Releases:
+1. **Never create a new release tag** — always reuse the existing release.
+2. **Keep at most 2 IPA assets** in that release (`ProBike_iOS.ipa` and `ProBike_iOS-old.ipa`):
+   - Delete the existing `ProBike_iOS-old.ipa` asset (the oldest build).
+   - Rename the current `ProBike_iOS.ipa` asset to `ProBike_iOS-old.ipa`.
+   - Upload the new `Downloads/ProBike_iOS.ipa` as `ProBike_iOS.ipa`.
