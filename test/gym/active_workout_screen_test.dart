@@ -94,7 +94,7 @@ void main() {
       });
 
       await tester.pumpWidget(createTestApp(ActiveWorkoutScreen(sessionId: sessionId!, dbService: dbService)));
-      await pumpUntilFound(tester, find.text('Active Workout'));
+      await pumpUntilFound(tester, find.text('No exercises in this workout yet.'));
 
       expect(find.text('Active Workout'), findsOneWidget);
       expect(find.text('No exercises in this workout yet.'), findsOneWidget);

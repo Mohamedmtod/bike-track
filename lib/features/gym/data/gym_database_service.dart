@@ -13,7 +13,7 @@ class GymDatabaseService {
   static set defaultInstance(GymDatabaseService? service) => _defaultInstance = service;
 
   static const String databaseName = 'probike_gym.db';
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   final DatabaseFactory? _factory;
   Database? _database;
@@ -113,6 +113,14 @@ class GymDatabaseService {
       // Handle predefined exercises: archive if has history, delete if unused
       await GymSeedData.archiveOrDeletePredefinedExercises(db);
     }
+
+    if (oldVersion < 3) {
+      final columns = await db.rawQuery('PRAGMA table_info(EXERCISE);');
+      final hasImagePath = columns.any((c) => c['name'] == 'image_path');
+      if (!hasImagePath) {
+        await db.execute('ALTER TABLE EXERCISE ADD COLUMN image_path TEXT;');
+      }
+    }
   }
 
   Future<void> seedInitialData() async {
@@ -154,6 +162,7 @@ class GymDatabaseService {
         instructions TEXT,
         asset_key TEXT,
         notes TEXT,
+        image_path TEXT,
         is_archived INTEGER NOT NULL DEFAULT 0
       );
     ''');

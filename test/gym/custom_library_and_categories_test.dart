@@ -312,6 +312,139 @@ void main() {
       await tempDir.delete(recursive: true);
     });
 
+    test('Migration v2 -> v3 adds nullable image_path column while preserving all existing data', () async {
+      final tempDir = await Directory.systemTemp.createTemp('gym_migration_v2_v3_');
+      final dbPath = p.join(tempDir.path, 'probike_gym_v2.db');
+
+      final v2Db = await databaseFactoryFfi.openDatabase(
+        dbPath,
+        options: OpenDatabaseOptions(
+          version: 2,
+          onCreate: (db, version) async {
+            await db.execute('''
+              CREATE TABLE MUSCLE (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                anatomy_region TEXT NOT NULL,
+                muscle_group TEXT NOT NULL
+              );
+            ''');
+            await db.execute('''
+              CREATE TABLE MUSCLE_MESH_BINDING (
+                id TEXT PRIMARY KEY,
+                muscle_id TEXT NOT NULL,
+                mesh_id TEXT NOT NULL,
+                side TEXT NOT NULL
+              );
+            ''');
+            await db.execute('''
+              CREATE TABLE EXERCISE (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                logging_type TEXT NOT NULL,
+                laterality TEXT NOT NULL,
+                equipment TEXT NOT NULL,
+                instructions TEXT,
+                asset_key TEXT,
+                notes TEXT,
+                is_archived INTEGER NOT NULL DEFAULT 0
+              );
+            ''');
+            await db.execute('''
+              CREATE TABLE EXERCISE_MUSCLE (
+                exercise_id TEXT NOT NULL,
+                muscle_id TEXT NOT NULL,
+                role TEXT NOT NULL,
+                PRIMARY KEY (exercise_id, muscle_id)
+              );
+            ''');
+            await db.execute('''
+              CREATE TABLE WORKOUT_SESSION (
+                id TEXT PRIMARY KEY,
+                started_at TEXT NOT NULL,
+                ended_at TEXT,
+                status TEXT NOT NULL,
+                rest_ends_at_utc TEXT,
+                rest_duration_seconds INTEGER,
+                notes TEXT
+              );
+            ''');
+            await db.execute('''
+              CREATE TABLE SESSION_EXERCISE (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                exercise_id TEXT NOT NULL,
+                performed_exercise_id TEXT,
+                superset_group_id TEXT,
+                notes TEXT,
+                sort_order INTEGER NOT NULL DEFAULT 0
+              );
+            ''');
+            await db.execute('''
+              CREATE TABLE SET_LOG (
+                id TEXT PRIMARY KEY,
+                session_exercise_id TEXT NOT NULL,
+                set_number INTEGER NOT NULL,
+                logical_set_id TEXT,
+                set_type TEXT NOT NULL,
+                failure_status INTEGER NOT NULL DEFAULT 0,
+                weight_kg REAL,
+                reps INTEGER,
+                duration_seconds INTEGER,
+                side TEXT NOT NULL DEFAULT 'both',
+                rest_taken_seconds INTEGER,
+                completed INTEGER NOT NULL DEFAULT 0
+              );
+            ''');
+            await db.execute('''
+              CREATE TABLE WORKOUT_CATEGORY (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                color_value INTEGER NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+              );
+            ''');
+            await db.execute('''
+              CREATE TABLE CATEGORY_EXERCISE (
+                category_id TEXT NOT NULL,
+                exercise_id TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (category_id, exercise_id)
+              );
+            ''');
+          },
+        ),
+      );
+
+      await v2Db.insert('EXERCISE', {
+        'id': 'user_ex_v2',
+        'name': 'Existing V2 Exercise',
+        'logging_type': 'weightAndReps',
+        'laterality': 'bilateral',
+        'equipment': 'dumbbell',
+        'notes': 'Keep my data',
+      });
+      await v2Db.close();
+
+      final upgradedService = GymDatabaseService(databaseFactory: databaseFactoryFfi);
+      await upgradedService.initialize(customPath: dbPath);
+
+      final upgradedRepo = ExerciseRepository(dbService: upgradedService);
+      final existing = await upgradedRepo.getExerciseById('user_ex_v2');
+      expect(existing, isNotNull);
+      expect(existing!.name, equals('Existing V2 Exercise'));
+      expect(existing.notes, equals('Keep my data'));
+      expect(existing.imagePath, isNull);
+
+      await upgradedRepo.updateExerciseImagePath('user_ex_v2', '/tmp/custom.jpg');
+      final withImg = await upgradedRepo.getExerciseById('user_ex_v2');
+      expect(withImg!.imagePath, equals('/tmp/custom.jpg'));
+
+      await upgradedService.close();
+      await tempDir.delete(recursive: true);
+    });
+
     testWidgets('UI flow: ExerciseLibraryScreen & ExerciseFormScreen create custom exercise', (tester) async {
       tester.view.physicalSize = const Size(1179, 2556);
       tester.view.devicePixelRatio = 3.0;

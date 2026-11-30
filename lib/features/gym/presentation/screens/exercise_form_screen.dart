@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:bike_track/features/gym/data/exercise_repository.dart';
 import 'package:bike_track/features/gym/data/gym_database_service.dart';
 import 'package:bike_track/features/gym/data/muscle_repository.dart';
 import 'package:bike_track/features/gym/models/exercise.dart';
 import 'package:bike_track/features/gym/models/muscle.dart';
+import 'package:bike_track/features/gym/services/exercise_image_service.dart';
 import 'package:bike_track/l10n/app_strings.dart';
 import 'package:bike_track/l10n/locale_controller.dart';
 import 'package:bike_track/theme/app_theme.dart';
@@ -16,6 +19,7 @@ class ExerciseFormScreen extends StatefulWidget {
   final GymDatabaseService? dbService;
   final ThemeController? themeController;
   final LocaleController? localeController;
+  final ExerciseImageService? imageService;
 
   const ExerciseFormScreen({
     super.key,
@@ -24,6 +28,7 @@ class ExerciseFormScreen extends StatefulWidget {
     this.dbService,
     this.themeController,
     this.localeController,
+    this.imageService,
   });
 
   @override
@@ -34,6 +39,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   late final GymDatabaseService _dbService;
   late final ExerciseRepository _exerciseRepo;
   late final MuscleRepository _muscleRepo;
+  late final ExerciseImageService _imageService;
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
@@ -42,10 +48,21 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   List<Muscle> _muscles = [];
   String? _selectedMuscleId;
   String _laterality = 'bilateral';
+  String? _initialImagePath;
+  String? _pendingImagePath;
+  bool _removeImage = false;
+  bool _isPickingImage = false;
+  bool _didSave = false;
   bool _isLoading = true;
   bool _isSaving = false;
 
   bool get _isEditing => widget.exercise != null;
+
+  String? get _activeImagePath {
+    if (_removeImage) return null;
+    if (_pendingImagePath != null) return _pendingImagePath;
+    return _initialImagePath;
+  }
 
   @override
   void initState() {
@@ -53,12 +70,14 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
     _dbService = widget.dbService ?? GymDatabaseService.instance;
     _exerciseRepo = ExerciseRepository(dbService: _dbService);
     _muscleRepo = MuscleRepository(dbService: _dbService);
+    _imageService = widget.imageService ?? ExerciseImageService();
 
     _nameController = TextEditingController(text: widget.exercise?.name ?? '');
     _notesController = TextEditingController(
       text: widget.exercise?.notes ?? widget.exercise?.instructions ?? '',
     );
     _laterality = widget.exercise?.laterality ?? 'bilateral';
+    _initialImagePath = widget.exercise?.imagePath;
     _selectedMuscleId = widget.initialMuscleId;
 
     _loadData();
@@ -66,6 +85,11 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
 
   @override
   void dispose() {
+    if (!_didSave &&
+        _pendingImagePath != null &&
+        _pendingImagePath != _initialImagePath) {
+      _imageService.deleteImage(_pendingImagePath);
+    }
     _nameController.dispose();
     _notesController.dispose();
     super.dispose();
@@ -79,7 +103,9 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
       final muscles = await _muscleRepo.getAllMuscles();
       String? currentMuscle = _selectedMuscleId;
       if (_isEditing && currentMuscle == null) {
-        currentMuscle = await _exerciseRepo.getPrimaryMuscleId(widget.exercise!.id);
+        currentMuscle = await _exerciseRepo.getPrimaryMuscleId(
+          widget.exercise!.id,
+        );
       }
 
       if (mounted) {
@@ -94,6 +120,50 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
     }
   }
 
+  Future<void> _pickImage(bool isArabic) async {
+    if (_isPickingImage) return;
+    setState(() => _isPickingImage = true);
+    try {
+      final pickedPath = await _imageService.pickAndCopyFromGallery();
+      if (!mounted) return;
+      if (pickedPath != null) {
+        final previousPending = _pendingImagePath;
+        setState(() {
+          _pendingImagePath = pickedPath;
+          _removeImage = false;
+        });
+        if (previousPending != null && previousPending != _initialImagePath) {
+          await _imageService.deleteImage(previousPending);
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isArabic
+                  ? 'تعذر اختيار الصورة من المعرض'
+                  : 'Could not import image from gallery',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isPickingImage = false);
+    }
+  }
+
+  Future<void> _removeSelectedImage() async {
+    final pendingToDelete = _pendingImagePath;
+    setState(() {
+      _pendingImagePath = null;
+      _removeImage = true;
+    });
+    if (pendingToDelete != null && pendingToDelete != _initialImagePath) {
+      await _imageService.deleteImage(pendingToDelete);
+    }
+  }
+
   Future<void> _save() async {
     if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
@@ -105,6 +175,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
       final name = _nameController.text.trim();
       final notes = _notesController.text.trim();
       final cleanNotes = notes.isEmpty ? null : notes;
+      final finalImagePath = _activeImagePath;
 
       Exercise result;
       if (_isEditing) {
@@ -113,6 +184,8 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
           laterality: _laterality,
           notes: cleanNotes,
           instructions: cleanNotes,
+          imagePath: finalImagePath,
+          clearImagePath: finalImagePath == null,
         );
         await _exerciseRepo.updateExercise(
           updated,
@@ -128,7 +201,13 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
           loggingType: ExerciseLoggingType.weightAndReps,
           equipment: 'other',
           notes: cleanNotes,
+          imagePath: finalImagePath,
         );
+      }
+
+      _didSave = true;
+      if (_initialImagePath != null && _initialImagePath != finalImagePath) {
+        await _imageService.deleteImage(_initialImagePath);
       }
 
       if (mounted) {
@@ -137,16 +216,17 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save exercise: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to save exercise: $e')));
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final Listenable? notifier = widget.themeController != null && widget.localeController != null
+    final Listenable? notifier =
+        widget.themeController != null && widget.localeController != null
         ? Listenable.merge([widget.themeController!, widget.localeController!])
         : (widget.themeController ?? widget.localeController);
 
@@ -160,9 +240,11 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   }
 
   Widget _buildScaffold(BuildContext context) {
-    final isArabic = widget.localeController?.isArabic ??
+    final isArabic =
+        widget.localeController?.isArabic ??
         (Localizations.maybeLocaleOf(context)?.languageCode == 'ar');
-    final strings = widget.localeController?.strings ?? AppStrings.fromIsArabic(isArabic);
+    final strings =
+        widget.localeController?.strings ?? AppStrings.fromIsArabic(isArabic);
     final theme = widget.themeController?.tokens ?? AppTheme.of(context);
 
     return Scaffold(
@@ -175,7 +257,10 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
           _isEditing
               ? (isArabic ? 'تعديل التمرين' : 'Edit Exercise')
               : (isArabic ? 'إضافة تمرين جديد' : 'New Exercise'),
-          style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: theme.textPrimary,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
       body: _isLoading
@@ -201,8 +286,12 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                     autofocus: !_isEditing,
                     style: TextStyle(color: theme.textPrimary),
                     decoration: InputDecoration(
-                      hintText: isArabic ? 'مثال: بنش برس بار' : 'e.g. Barbell Bench Press',
-                      hintStyle: TextStyle(color: theme.textSecondary.withValues(alpha: 0.6)),
+                      hintText: isArabic
+                          ? 'مثال: بنش برس بار'
+                          : 'e.g. Barbell Bench Press',
+                      hintStyle: TextStyle(
+                        color: theme.textSecondary.withValues(alpha: 0.6),
+                      ),
                       filled: true,
                       fillColor: theme.surface,
                       border: OutlineInputBorder(
@@ -215,12 +304,17 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: theme.primary, width: 1.5),
+                        borderSide: BorderSide(
+                          color: theme.primary,
+                          width: 1.5,
+                        ),
                       ),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return isArabic ? 'يرجى إدخال اسم التمرين' : 'Exercise name is required';
+                        return isArabic
+                            ? 'يرجى إدخال اسم التمرين'
+                            : 'Exercise name is required';
                       }
                       return null;
                     },
@@ -229,7 +323,9 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
 
                   // Target Muscle Group (Optional)
                   Text(
-                    isArabic ? 'العضلة المستهدفة (اختياري)' : 'Target Muscle Group (Optional)',
+                    isArabic
+                        ? 'العضلة المستهدفة (اختياري)'
+                        : 'Target Muscle Group (Optional)',
                     style: TextStyle(
                       color: theme.textSecondary,
                       fontSize: 12,
@@ -296,7 +392,8 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                           label: isArabic ? 'ثنائي (Bilateral)' : 'Bilateral',
                           selected: _laterality == 'bilateral',
                           theme: theme,
-                          onTap: () => setState(() => _laterality = 'bilateral'),
+                          onTap: () =>
+                              setState(() => _laterality = 'bilateral'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -306,7 +403,8 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                           label: isArabic ? 'أحادي (Unilateral)' : 'Unilateral',
                           selected: _laterality == 'unilateral',
                           theme: theme,
-                          onTap: () => setState(() => _laterality = 'unilateral'),
+                          onTap: () =>
+                              setState(() => _laterality = 'unilateral'),
                         ),
                       ),
                     ],
@@ -332,7 +430,9 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                       hintText: isArabic
                           ? 'ملاحظات الأداء أو ارتفاع الكرسي...'
                           : 'Form cues, seat settings, grip width...',
-                      hintStyle: TextStyle(color: theme.textSecondary.withValues(alpha: 0.6)),
+                      hintStyle: TextStyle(
+                        color: theme.textSecondary.withValues(alpha: 0.6),
+                      ),
                       filled: true,
                       fillColor: theme.surface,
                       border: OutlineInputBorder(
@@ -345,10 +445,17 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: theme.primary, width: 1.5),
+                        borderSide: BorderSide(
+                          color: theme.primary,
+                          width: 1.5,
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 20),
+
+                  // Image (Optional, User-Managed)
+                  _buildImageSection(theme, isArabic),
                   const SizedBox(height: 28),
 
                   // Save Button
@@ -378,7 +485,10 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                         _isEditing
                             ? (isArabic ? 'حفظ التعديلات' : 'Save Changes')
                             : (isArabic ? 'إضافة التمرين' : 'Create Exercise'),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
                   ),
@@ -405,7 +515,9 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
         padding: const EdgeInsets.symmetric(vertical: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? theme.primary.withValues(alpha: 0.18) : theme.surface,
+          color: selected
+              ? theme.primary.withValues(alpha: 0.18)
+              : theme.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected ? theme.primary : theme.border,
@@ -423,5 +535,163 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
       ),
     );
   }
-}
 
+  Widget _buildImageSection(AppThemeTokens theme, bool isArabic) {
+    final activePath = _activeImagePath;
+    final hasValidFile = ExerciseImageService.isValidImageFile(activePath);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isArabic ? 'صورة التمرين (اختياري)' : 'Exercise Image (Optional)',
+          style: TextStyle(
+            color: theme.textSecondary,
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: theme.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: theme.border),
+          ),
+          child: Column(
+            children: [
+              if (hasValidFile)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    height: 170,
+                    width: double.infinity,
+                    child: Image.file(
+                      File(activePath!),
+                      key: const Key('exercise_form_image_preview'),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          _buildImagePlaceholder(theme, isArabic),
+                    ),
+                  ),
+                )
+              else
+                _buildImagePlaceholder(theme, isArabic),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: Key(
+                        hasValidFile
+                            ? 'change_exercise_image_button'
+                            : 'add_exercise_image_button',
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.primary,
+                        side: BorderSide(
+                          color: theme.primary.withValues(alpha: 0.5),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                      ),
+                      onPressed: _isPickingImage
+                          ? null
+                          : () => _pickImage(isArabic),
+                      icon: _isPickingImage
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: theme.primary,
+                              ),
+                            )
+                          : Icon(
+                              hasValidFile
+                                  ? Icons.photo_library_rounded
+                                  : Icons.add_photo_alternate_outlined,
+                              size: 18,
+                            ),
+                      label: Text(
+                        hasValidFile
+                            ? (isArabic ? 'تغيير الصورة' : 'Change Image')
+                            : (isArabic ? 'إضافة صورة من المعرض' : 'Add Image'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (hasValidFile) ...[
+                    const SizedBox(width: 10),
+                    OutlinedButton.icon(
+                      key: const Key('remove_exercise_image_button'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.redAccent,
+                        side: BorderSide(
+                          color: Colors.redAccent.withValues(alpha: 0.5),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                      ),
+                      onPressed: _isPickingImage ? null : _removeSelectedImage,
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      label: Text(
+                        isArabic ? 'إزالة' : 'Remove',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildImagePlaceholder(AppThemeTokens theme, bool isArabic) {
+    return Container(
+      key: const Key('exercise_form_image_placeholder'),
+      height: 110,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: theme.surfaceContainer,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.border),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.image_outlined,
+            size: 32,
+            color: theme.textSecondary.withValues(alpha: 0.6),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isArabic
+                ? 'لا توجد صورة (اختياري)'
+                : 'No image selected (optional)',
+            style: TextStyle(color: theme.textSecondary, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}

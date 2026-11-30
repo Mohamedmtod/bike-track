@@ -98,5 +98,7 @@
 	<array>
 		<string>shortcuts</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select an image from your photo library for your custom gym exercises.</string>
 </dict>
 </plist>

@@ -1,13 +1,14 @@
 import 'package:bike_track/features/gym/data/gym_database_service.dart';
 import 'package:bike_track/features/gym/models/exercise.dart';
 import 'package:bike_track/features/gym/models/set_log.dart';
+import 'package:bike_track/features/gym/services/exercise_image_service.dart';
 import 'package:sqflite/sqflite.dart';
 
 class ExerciseRepository {
   final GymDatabaseService _dbService;
 
   ExerciseRepository({GymDatabaseService? dbService})
-      : _dbService = dbService ?? GymDatabaseService.instance;
+    : _dbService = dbService ?? GymDatabaseService.instance;
 
   Database get _db => _dbService.database;
 
@@ -38,13 +39,16 @@ class ExerciseRepository {
     bool includeArchived = false,
   }) async {
     final archivedClause = includeArchived ? '' : 'AND e.is_archived = 0';
-    final results = await _db.rawQuery('''
+    final results = await _db.rawQuery(
+      '''
       SELECT e.*
       FROM EXERCISE e
       JOIN EXERCISE_MUSCLE em ON e.id = em.exercise_id
       WHERE em.muscle_id = ? $archivedClause
       ORDER BY em.role ASC, e.name ASC
-    ''', [muscleId]);
+    ''',
+      [muscleId],
+    );
     return results.map(Exercise.fromMap).toList();
   }
 
@@ -54,18 +58,22 @@ class ExerciseRepository {
   }) async {
     final cleanQuery = '%${query.trim().toLowerCase()}%';
     final archivedClause = includeArchived ? '' : 'AND is_archived = 0';
-    final results = await _db.rawQuery('''
+    final results = await _db.rawQuery(
+      '''
       SELECT * FROM EXERCISE
       WHERE (LOWER(name) LIKE ? OR LOWER(equipment) LIKE ? OR LOWER(COALESCE(notes, '')) LIKE ?)
       $archivedClause
       ORDER BY name ASC
-    ''', [cleanQuery, cleanQuery, cleanQuery]);
+    ''',
+      [cleanQuery, cleanQuery, cleanQuery],
+    );
     return results.map(Exercise.fromMap).toList();
   }
 
   /// Fetches alternative active exercises targeting the same primary muscle(s).
   Future<List<Exercise>> getAlternativeExercises(String exerciseId) async {
-    final results = await _db.rawQuery('''
+    final results = await _db.rawQuery(
+      '''
       SELECT DISTINCT e.*
       FROM EXERCISE e
       JOIN EXERCISE_MUSCLE em ON e.id = em.exercise_id
@@ -75,7 +83,9 @@ class ExerciseRepository {
       AND e.id != ?
       AND e.is_archived = 0
       ORDER BY e.name ASC
-    ''', [exerciseId, exerciseId]);
+    ''',
+      [exerciseId, exerciseId],
+    );
     return results.map(Exercise.fromMap).toList();
   }
 
@@ -107,11 +117,14 @@ class ExerciseRepository {
 
   /// Checks how many session exercise entries reference this exercise.
   Future<int> getWorkoutHistoryCount(String exerciseId) async {
-    final results = await _db.rawQuery('''
+    final results = await _db.rawQuery(
+      '''
       SELECT COUNT(*) as count
       FROM SESSION_EXERCISE
       WHERE exercise_id = ? OR performed_exercise_id = ?
-    ''', [exerciseId, exerciseId]);
+    ''',
+      [exerciseId, exerciseId],
+    );
     return Sqflite.firstIntValue(results) ?? 0;
   }
 
@@ -127,9 +140,15 @@ class ExerciseRepository {
     ExerciseLoggingType loggingType = ExerciseLoggingType.weightAndReps,
     String equipment = 'other',
     String? notes,
+    String? imagePath,
   }) async {
     final id = 'ex_${DateTime.now().microsecondsSinceEpoch}';
-    final cleanNotes = (notes != null && notes.trim().isNotEmpty) ? notes.trim() : null;
+    final cleanNotes = (notes != null && notes.trim().isNotEmpty)
+        ? notes.trim()
+        : null;
+    final cleanImagePath = (imagePath != null && imagePath.trim().isNotEmpty)
+        ? imagePath.trim()
+        : null;
     final exercise = Exercise(
       id: id,
       name: name.trim(),
@@ -138,6 +157,7 @@ class ExerciseRepository {
       equipment: equipment,
       instructions: cleanNotes,
       notes: cleanNotes,
+      imagePath: cleanImagePath,
       isArchived: false,
     );
 
@@ -176,15 +196,11 @@ class ExerciseRepository {
           whereArgs: [exercise.id],
         );
         if (targetMuscleId != null && targetMuscleId.isNotEmpty) {
-          await txn.insert(
-            'EXERCISE_MUSCLE',
-            {
-              'exercise_id': exercise.id,
-              'muscle_id': targetMuscleId,
-              'role': 'PRIMARY',
-            },
-            conflictAlgorithm: ConflictAlgorithm.replace,
-          );
+          await txn.insert('EXERCISE_MUSCLE', {
+            'exercise_id': exercise.id,
+            'muscle_id': targetMuscleId,
+            'role': 'PRIMARY',
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
     });
@@ -207,17 +223,33 @@ class ExerciseRepository {
     });
   }
 
-  /// Permanently deletes an exercise (cascading to session history and category links).
-  Future<void> deleteExercise(String id) async {
-    await _db.delete(
+  /// Updates only the persisted local image path for an exercise.
+  Future<void> updateExerciseImagePath(
+    String exerciseId,
+    String? imagePath,
+  ) async {
+    await _db.update(
       'EXERCISE',
+      {'image_path': imagePath},
       where: 'id = ?',
-      whereArgs: [id],
+      whereArgs: [exerciseId],
     );
   }
 
+  /// Permanently deletes an exercise (cascading to session history and category links)
+  /// and removes any locally copied image file from app storage.
+  Future<void> deleteExercise(String id) async {
+    final existing = await getExerciseById(id);
+    await _db.delete('EXERCISE', where: 'id = ?', whereArgs: [id]);
+    if (existing?.imagePath != null) {
+      await ExerciseImageService().deleteImage(existing!.imagePath);
+    }
+  }
+
   /// Fetches the last completed set performance for a list of exercise IDs.
-  Future<Map<String, SetLog>> getLastPerformanceForExercises(List<String> exerciseIds) async {
+  Future<Map<String, SetLog>> getLastPerformanceForExercises(
+    List<String> exerciseIds,
+  ) async {
     if (exerciseIds.isEmpty) return {};
     final placeholders = List.filled(exerciseIds.length, '?').join(',');
     final results = await _db.rawQuery('''

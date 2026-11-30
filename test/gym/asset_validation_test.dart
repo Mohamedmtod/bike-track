@@ -146,5 +146,18 @@ void main() {
       expect(html.contains('selectMuscle'), isTrue);
       expect(html.contains('gym_viewer_bundle.js'), isTrue);
     });
+
+    test('Optional generated anatomical sample exercise assets exist and are non-empty', () {
+      final sampleFiles = [
+        'assets/exercises/bench_press_anatomy.jpg',
+        'assets/exercises/chest_dips_anatomy.jpg',
+        'assets/exercises/incline_dumbbell_press_anatomy.jpg',
+      ];
+      for (final path in sampleFiles) {
+        final file = File(path);
+        expect(file.existsSync(), isTrue, reason: '$path must exist');
+        expect(file.lengthSync(), greaterThan(10 * 1024), reason: '$path must be non-empty');
+      }
+    });
   });
 }

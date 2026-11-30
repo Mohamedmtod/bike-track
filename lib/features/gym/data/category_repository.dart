@@ -4,6 +4,7 @@ import 'package:bike_track/features/gym/models/workout_category.dart';
 import 'package:sqflite/sqflite.dart';
 
 class CategoryRepository {
+  static int _idSequence = 0;
   final GymDatabaseService _dbService;
 
   CategoryRepository({GymDatabaseService? dbService})
@@ -39,8 +40,9 @@ class CategoryRepository {
     );
     final nextOrder = Sqflite.firstIntValue(countResult) ?? 0;
 
+    final seq = _idSequence++;
     final category = WorkoutCategory(
-      id: 'cat_${DateTime.now().microsecondsSinceEpoch}',
+      id: 'cat_${DateTime.now().microsecondsSinceEpoch}_$seq',
       name: name.trim(),
       colorValue: colorValue ?? WorkoutCategory.paletteColors.first,
       sortOrder: nextOrder,

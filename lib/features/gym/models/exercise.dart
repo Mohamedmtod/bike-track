@@ -38,6 +38,7 @@ class Exercise {
   final String? instructions;
   final String? assetKey;
   final String? notes;
+  final String? imagePath;
   final bool isArchived;
 
   const Exercise({
@@ -49,6 +50,7 @@ class Exercise {
     this.instructions,
     this.assetKey,
     this.notes,
+    this.imagePath,
     this.isArchived = false,
   });
 
@@ -62,6 +64,7 @@ class Exercise {
       instructions: map['instructions'] as String?,
       assetKey: map['asset_key'] as String?,
       notes: map['notes'] as String?,
+      imagePath: map['image_path'] as String?,
       isArchived: (map['is_archived'] as int?) == 1,
     );
   }
@@ -76,6 +79,7 @@ class Exercise {
       'instructions': instructions,
       'asset_key': assetKey,
       'notes': notes,
+      'image_path': imagePath,
       'is_archived': isArchived ? 1 : 0,
     };
   }
@@ -89,6 +93,8 @@ class Exercise {
     String? instructions,
     String? assetKey,
     String? notes,
+    String? imagePath,
+    bool clearImagePath = false,
     bool? isArchived,
   }) {
     return Exercise(
@@ -100,6 +106,7 @@ class Exercise {
       instructions: instructions ?? this.instructions,
       assetKey: assetKey ?? this.assetKey,
       notes: notes ?? this.notes,
+      imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
       isArchived: isArchived ?? this.isArchived,
     );
   }

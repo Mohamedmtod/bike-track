@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bike_track/features/gym/data/category_repository.dart';
 import 'package:bike_track/features/gym/data/exercise_repository.dart';
 import 'package:bike_track/features/gym/data/gym_database_service.dart';
@@ -7,6 +9,7 @@ import 'package:bike_track/features/gym/models/workout_category.dart';
 import 'package:bike_track/features/gym/presentation/screens/exercise_analytics_screen.dart';
 import 'package:bike_track/features/gym/presentation/screens/exercise_form_screen.dart';
 import 'package:bike_track/features/gym/presentation/widgets/exercise_thumbnail_widget.dart';
+import 'package:bike_track/features/gym/services/exercise_image_service.dart';
 import 'package:bike_track/l10n/app_strings.dart';
 import 'package:bike_track/l10n/locale_controller.dart';
 import 'package:bike_track/theme/app_theme.dart';
@@ -346,6 +349,22 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                       ),
                     );
                   }).toList(),
+                ),
+              ],
+              if (ExerciseImageService.isValidImageFile(exercise.imagePath)) ...[
+                const SizedBox(height: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    height: 170,
+                    width: double.infinity,
+                    child: Image.file(
+                      File(exercise.imagePath!),
+                      key: Key('library_detail_image_${exercise.id}'),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
                 ),
               ],
               if (exercise.notes != null && exercise.notes!.trim().isNotEmpty) ...[
